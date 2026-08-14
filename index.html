@@ -1579,7 +1579,7 @@ async function loadPublishedQuizzes(){
         console.error(error);
         publishedQuizzes = [];
     }
-    loadPublishedQuizzes();
+    renderHomeQuizzes();
 }
 
 async function loadTeacherData(){
@@ -2502,6 +2502,10 @@ async function submitQuiz(autoSubmitted){
 
         attemptId,
 
+        // IMPORTANT: attach the selected published quiz's teacher.
+        // This tells the backend exactly which teacher receives the result.
+        teacherId:currentStudentTeacherId,
+
         quizNumber:currentStudentQuiz,
 
         quizTitle:currentQuiz.title,
@@ -2530,7 +2534,14 @@ async function submitQuiz(autoSubmitted){
     saveRecords();
 
     // Save the result to the correct teacher's account.
-    await sendToGoogleSheets(record, "save");
+    const saveResponse = await sendToGoogleSheets(record, "save");
+    if(!saveResponse || !saveResponse.ok){
+        console.error("GarthQuiz result save failed:", saveResponse);
+        alert(
+            "Your quiz was submitted, but the result could not be saved to the teacher dashboard. " +
+            "Please notify your teacher."
+        );
+    }
 
     quizSubmitted = true;
     quizStarted = false;
